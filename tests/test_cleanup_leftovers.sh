@@ -38,7 +38,7 @@ mkdir -p "$root/home/.claude/sessions"
 alive() { ps -p "$1" >/dev/null 2>&1 && echo yes || echo no; }
 
 write_session() {
-  local pid="$1" status="$2" idle_min="$3" proc_start="${4:-$(TZ=UTC ps -o lstart= -p "$1")}"
+  local pid="$1" status="$2" idle_min="$3" proc_start="${4:-$(TZ=UTC ps -o lstart= -p "$1" | sed 's/[[:space:]]*$//')}"
   local since=$(( ($(date +%s) - idle_min * 60) * 1000 ))
   printf '{"pid":%s,"sessionId":"sid-%s","cwd":"/tmp","kind":"interactive","name":"fake-%s","status":"%s","statusUpdatedAt":%s,"procStart":"%s"}' \
     "$pid" "$pid" "$pid" "$status" "$since" "$proc_start" > "$root/home/.claude/sessions/$pid.json"

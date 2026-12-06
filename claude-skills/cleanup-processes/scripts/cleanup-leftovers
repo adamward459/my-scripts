@@ -112,6 +112,9 @@ done < <(ps -U "$USER" -o pid=,ppid=,etime=,%cpu=,command=)
 
 json_field() { plutil -extract "$1" raw "$2" 2>/dev/null; }
 
+# ps pads lstart with trailing spaces; session files do not.
+proc_start() { TZ=UTC ps -o lstart= -p "$1" 2>/dev/null | sed 's/[[:space:]]*$//'; }
+
 own_ancestors=" "
 p=$$
 while [ -n "$p" ] && [ "$p" -gt 1 ]; do
@@ -129,7 +132,7 @@ for f in "$HOME"/.claude/sessions/*.json; do
   [ "$(json_field kind "$f")" = "interactive" ] || continue
   [ "$(json_field status "$f")" = "idle" ] || continue
   case "$own_ancestors" in *" $pid "*) continue ;; esac
-  [ "$(TZ=UTC ps -o lstart= -p "$pid" 2>/dev/null)" = "$(json_field procStart "$f")" ] || continue
+  [ "$(proc_start "$pid")" = "$(json_field procStart "$f")" ] || continue
   since="$(json_field statusUpdatedAt "$f")" || continue
   idle_min=$(( (now_ms - since) / 60000 ))
   [ "$idle_min" -ge "$CLAUDE_IDLE_MIN" ] || continue
@@ -150,7 +153,7 @@ if [ "$MODE" = "kill" ] && [ "$killed" -gt 0 ]; then
   done < <(ps -U "$USER" -o pid=,ppid=,etime=,%cpu=,command=)
   for entry in "${idle_pids[@]+"${idle_pids[@]}"}"; do
     pid="${entry%%:*}"
-    [ "$(TZ=UTC ps -o lstart= -p "$pid" 2>/dev/null)" = "${entry#*:}" ] || continue
+    [ "$(proc_start "$pid")" = "${entry#*:}" ] || continue
     kill -KILL "$pid" 2>/dev/null && log "SIGKILL claude pid=$pid (ignored SIGTERM)"
   done
   [ "$NOTIFY" = "1" ] && osascript -e "display notification \"Cleaned up $killed leftover process(es) or idle Claude session(s). See ~/Library/Logs/cleanup-leftovers.log\" with title \"cleanup-leftovers\"" >/dev/null 2>&1
