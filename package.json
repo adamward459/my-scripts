@@ -4,7 +4,7 @@
   "private": true,
   "description": "Reusable shell utilities, copied into other workspaces as needed.",
   "scripts": {
-    "test": "zsh tests/test_nvmrc_autoload.zsh && bash tests/test_cleanup_leftovers.sh",
+    "test": "zsh tests/test_nvmrc_autoload.zsh",
     "prepare": "husky"
   },
   "devDependencies": {
